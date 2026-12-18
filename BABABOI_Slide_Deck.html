@@ -1,0 +1,2217 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BABABOI Airline Flight System — DevFest Style Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g-blue: #4285F4;
+    --g-blue-soft: #E8F0FE;
+    --g-red: #EA4335;
+    --g-red-soft: #FCE8E6;
+    --g-yellow: #FBBC04;
+    --g-yellow-soft: #FEF7E0;
+    --g-green: #34A853;
+    --g-green-soft: #E6F4EA;
+    --app-navy: #14233C;
+    --app-navy-dark: #0F1B30;
+    --app-blue: #007AFF;
+    --canvas: #FFFFFF;
+    --surface: #F8F9FA;
+    --surface-2: #F1F3F4;
+    --ink: #202124;
+    --ink-muted: #5F6368;
+    --ink-subtle: #80868B;
+    --border: #DADCE0;
+    --border-soft: #E8EAED;
+    --shadow-sm: 0 2px 8px rgba(32,33,36,0.06);
+    --shadow-md: 0 10px 30px rgba(32,33,36,0.08);
+    --shadow-lg: 0 20px 50px rgba(20,35,60,0.12);
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --font-sans: 'Plus Jakarta Sans', 'Google Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #ECEFF3;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Viewport wrapper that centers & scales the 1280x720 16:9 stage */
+  .viewport {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 20% 20%, #F4F7FC 0%, #E7ECF3 100%);
+  }
+
+  .stage {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: var(--canvas);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0,0,0,0.04);
+    overflow: hidden;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  :fullscreen .viewport, :-webkit-full-screen .viewport { background: #FFFFFF; }
+  :fullscreen .stage, :-webkit-full-screen .stage { border-radius: 0; box-shadow: none; }
+
+  /* Subtle DevFest Dot-Grid Backdrop */
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(#E3E7ED 1.1px, transparent 1.1px);
+    background-size: 28px 28px;
+    opacity: 0.45;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Slide System — Silky Smooth Fade-In / Fade-Out */
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 50px 64px 58px;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.94);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.48s cubic-bezier(0.4, 0.0, 0.2, 1), visibility 0s linear 0.48s;
+    will-change: opacity;
+  }
+
+  .slide.is-leaving {
+    opacity: 0;
+    visibility: visible;
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 0.40s cubic-bezier(0.4, 0.0, 0.6, 1), visibility 0s linear 0.40s;
+  }
+
+  .slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 3;
+    transition: opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  }
+
+  /* Gentle staggered fade inside active slide */
+  .slide .reveal {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .slide.is-active .reveal { opacity: 1; transform: translateY(0); }
+  .slide.is-active .reveal.d1 { transition-delay: 0.08s; }
+  .slide.is-active .reveal.d2 { transition-delay: 0.16s; }
+  .slide.is-active .reveal.d3 { transition-delay: 0.24s; }
+  .slide.is-active .reveal.d4 { transition-delay: 0.32s; }
+  .slide.is-active .reveal.d5 { transition-delay: 0.40s; }
+  .slide.is-leaving .reveal {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.28s ease-out, transform 0.28s ease-out;
+    transition-delay: 0s !important;
+  }
+
+  /* Progress bar along top */
+  .progress-track {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--border-soft);
+    z-index: 20;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--g-blue) 0%, var(--g-red) 34%, var(--g-yellow) 68%, var(--g-green) 100%);
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* DevFest Bottom Four-Color Bar */
+  .devfest-strip {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 5px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 10;
+  }
+  .devfest-strip span:nth-child(1) { background: var(--g-blue); }
+  .devfest-strip span:nth-child(2) { background: var(--g-red); }
+  .devfest-strip span:nth-child(3) { background: var(--g-yellow); }
+  .devfest-strip span:nth-child(4) { background: var(--g-green); }
+
+  /* Persistent subtle slide footer inside each slide */
+  .slide-meta {
+    position: absolute;
+    bottom: 18px; left: 64px; right: 64px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-subtle);
+    pointer-events: none;
+  }
+  .slide-meta-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .g-dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .g-dots i {
+    display: block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+  }
+  .g-dots i:nth-child(1) { background: var(--g-blue); }
+  .g-dots i:nth-child(2) { background: var(--g-red); }
+  .g-dots i:nth-child(3) { background: var(--g-yellow); }
+  .g-dots i:nth-child(4) { background: var(--g-green); }
+
+  /* Typography & Common UI Primitives */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    width: fit-content;
+    margin-bottom: 14px;
+  }
+  .eyebrow.blue { background: var(--g-blue-soft); color: #1967D2; }
+  .eyebrow.red { background: var(--g-red-soft); color: #C5221F; }
+  .eyebrow.yellow { background: var(--g-yellow-soft); color: #B06000; }
+  .eyebrow.green { background: var(--g-green-soft); color: #137333; }
+  .eyebrow.navy { background: #E9EDF5; color: var(--app-navy); }
+
+  h1.hero-title {
+    font-size: 60px;
+    line-height: 1.06;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  h2.slide-title {
+    font-size: 36px;
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .slide-lead {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    max-width: 820px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card.soft {
+    background: var(--surface);
+    border-color: var(--border-soft);
+    box-shadow: none;
+  }
+  .card.accent-blue { border-top: 4px solid var(--g-blue); }
+  .card.accent-red { border-top: 4px solid var(--g-red); }
+  .card.accent-yellow { border-top: 4px solid var(--g-yellow); }
+  .card.accent-green { border-top: 4px solid var(--g-green); }
+  .card.accent-navy { border-top: 4px solid var(--app-navy); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .pill.mono { font-family: var(--font-mono); font-size: 11.5px; }
+  .pill.ok { background: var(--g-green-soft); border-color: #CEEAD6; color: #137333; }
+  .pill.warn { background: var(--g-yellow-soft); border-color: #FDE293; color: #9A5500; }
+  .pill.info { background: var(--g-blue-soft); border-color: #D2E3FC; color: #1967D2; }
+  .pill.danger { background: var(--g-red-soft); border-color: #FAD2CF; color: #C5221F; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .flex-fill { flex: 1; min-height: 0; }
+
+  .icon-badge {
+    width: 46px; height: 46px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .icon-badge.blue { background: var(--g-blue-soft); color: var(--g-blue); }
+  .icon-badge.red { background: var(--g-red-soft); color: var(--g-red); }
+  .icon-badge.yellow { background: var(--g-yellow-soft); color: #D98E04; }
+  .icon-badge.green { background: var(--g-green-soft); color: var(--g-green); }
+  .icon-badge.navy { background: #E8ECF4; color: var(--app-navy); }
+
+  pre.code-block {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    background: #F6F8FC;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: #24292F;
+    overflow: hidden;
+    white-space: pre;
+  }
+  .kw { color: #1967D2; font-weight: 600; }
+  .ty { color: #B06000; font-weight: 600; }
+  .str { color: #137333; }
+  .cm { color: #80868B; font-style: italic; }
+  .num { color: #C5221F; }
+
+  /* Decorative DevFest shapes for Hero & Closing slides */
+  .geo {
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Slide 1 Specific */
+  .hero-layout {
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    align-items: center;
+    gap: 36px;
+    height: 100%;
+    position: relative;
+    z-index: 2;
+  }
+  .hero-tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 30px; }
+  .hero-author {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13.5px;
+    color: var(--ink-muted);
+  }
+  .avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--app-navy), var(--app-blue));
+    color: #fff;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+  }
+  .hero-visual-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding: 28px;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+
+  /* Slide 3 KPIs */
+  .kpi-num {
+    font-size: 54px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin: 6px 0 8px;
+  }
+  .kpi-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .kpi-sub { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+
+  .carrier-bar {
+    height: 22px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 3px;
+    background: var(--surface-2);
+    padding: 3px;
+    margin: 12px 0;
+  }
+  .carrier-bar > div {
+    border-radius: 999px;
+    transition: width 0.8s ease;
+  }
+
+  /* Slide 4 Interactive Map */
+  .map-slide-grid {
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 18px;
+    flex: 1;
+    min-height: 0;
+  }
+  .map-shell {
+    background: #F6F9FF;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .map-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    background: #FFFFFF;
+    flex-wrap: wrap;
+  }
+  .map-chip {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .map-chip:hover { border-color: var(--g-blue); color: var(--g-blue); }
+  .map-chip.active { background: var(--g-blue); border-color: var(--g-blue); color: #FFFFFF; }
+  .map-svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+  #malaysiaSvg { width: 100%; height: 100%; max-height: 410px; }
+  .ap-node { cursor: pointer; transition: transform 0.15s ease; }
+  .route-edge { transition: opacity 0.28s ease, stroke-width 0.28s ease; }
+  .map-inspector {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .inspector-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+  }
+  .route-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: var(--surface);
+    font-size: 11.5px;
+    border: 1px solid var(--border-soft);
+  }
+  .route-row .fn { font-family: var(--font-mono); font-weight: 600; color: var(--g-blue); font-size: 10.5px; }
+
+  /* Slide 5 Timeline */
+  .timeline-grid {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr 28px 1fr;
+    align-items: stretch;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+  .timeline-arrow {
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    color: var(--ink-subtle);
+    font-weight: 700;
+  }
+  .phase-num {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  ul.clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    line-height: 1.42;
+  }
+  ul.clean-list li {
+    position: relative;
+    padding-left: 18px;
+  }
+  ul.clean-list li::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 7px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--g-blue);
+  }
+  ul.clean-list.green li::before { background: var(--g-green); }
+  ul.clean-list.red li::before { background: var(--g-red); }
+  ul.clean-list.yellow li::before { background: var(--g-yellow); }
+  ul.clean-list.navy li::before { background: var(--app-navy); }
+
+  /* Slide 6 Architecture layers */
+  .arch-layer {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #FFFFFF;
+  }
+  .arch-badge {
+    width: 148px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 8px 12px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .arch-items { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+  .arch-box {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .arch-box span { display: block; font-size: 10.5px; font-weight: 500; color: var(--ink-muted); font-family: var(--font-mono); margin-top: 2px; }
+  .arch-connector { text-align: center; color: var(--ink-subtle); font-size: 16px; line-height: 1; margin: 4px 0; }
+
+  /* Slide 7 Adjacency Matrix Table */
+  table.mini-matrix {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  table.mini-matrix th {
+    background: var(--app-navy);
+    color: #fff;
+    padding: 7px 6px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 10.5px;
+  }
+  table.mini-matrix th.row-hdr { background: #E9EDF5; color: var(--app-navy); }
+  table.mini-matrix td {
+    text-align: center;
+    padding: 8px 5px;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink-subtle);
+    border: 1px solid var(--border-soft);
+  }
+  table.mini-matrix td.edge-on {
+    background: var(--g-blue-soft);
+    border-color: #C2D7FA;
+    color: #1558B0;
+    font-weight: 700;
+  }
+  table.mini-matrix td.diag {
+    background: #F1F3F4;
+    color: #BDC1C6;
+  }
+
+  /* Slide 8 Miniature App Mockups (matching actual Login.java & Menu.java Navy/Blue theme) */
+  .app-frame {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    background: #F3F6FA;
+  }
+  .app-frame-hdr {
+    background: var(--app-navy);
+    color: #FFFFFF;
+    padding: 12px 18px;
+    text-align: center;
+  }
+  .app-frame-hdr strong { display: block; font-size: 14px; letter-spacing: -0.01em; }
+  .app-frame-hdr span { font-size: 10.5px; color: #BEC8D7; }
+  .app-frame-body { padding: 18px 22px; }
+  .mock-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE1E8;
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .mock-input {
+    border: 1px solid #DCE1E8;
+    background: #FAFBFD;
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 11.5px;
+    color: #5F6368;
+    margin: 4px 0 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .mock-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .mock-btn {
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .mock-btn.pri { background: var(--app-blue); color: #fff; }
+  .mock-btn.sec { background: #fff; border: 1px solid #DCE1E8; color: #1E232D; }
+  .mock-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FAFBFD;
+    border: 1px solid #DCE1E8;
+    border-radius: 7px;
+    padding: 7px 11px;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .mock-menu-item b { color: #1E232D; display: block; font-size: 11.5px; }
+  .mock-menu-item small { color: #697382; font-size: 9.5px; }
+  .mock-menu-ic { color: var(--app-blue); font-weight: 800; width: 18px; text-align: center; font-size: 13px; }
+  .mock-menu-item.planned { border-style: dashed; background: #FFFDF5; }
+
+  /* Slide 9 & 10 Mini Swing Table */
+  table.swing-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #fff;
+  }
+  table.swing-table th {
+    background: #F8F9FB;
+    color: #5F6368;
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid #DCE1E8;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  table.swing-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #ECEFF3;
+    color: #1E232D;
+  }
+  table.swing-table tr.selected td {
+    background: #E1EEFF;
+    font-weight: 600;
+  }
+  table.swing-table tr.clickable { cursor: pointer; transition: background 0.15s ease; }
+  table.swing-table tr.clickable:hover td { background: #F2F7FF; }
+
+  .mode-tabs {
+    display: inline-flex;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 999px;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .mode-tab {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .mode-tab.active {
+    background: #FFFFFF;
+    color: var(--app-blue);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Slide 12 Algorithm Path Diagram */
+  .path-compare {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 22px;
+    margin-top: 16px;
+    gap: 20px;
+  }
+  .hop-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+
+  /* Controls Overlay (Minimal, translucent) */
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(218, 220, 224, 0.9);
+    border-radius: 999px;
+    padding: 6px 10px;
+    box-shadow: 0 8px 28px rgba(32,33,36,0.12);
+    z-index: 100;
+  }
+  .ctrl-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .ctrl-btn:hover { background: var(--surface-2); color: var(--g-blue); }
+  .ctrl-btn.active { background: var(--g-blue-soft); color: var(--g-blue); }
+  .ctrl-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    padding: 0 8px;
+    min-width: 54px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .ctrl-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+
+  /* Speaker Notes Drawer */
+  .notes-drawer {
+    position: fixed;
+    left: 24px;
+    bottom: 20px;
+    width: min(560px, calc(100vw - 320px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow-lg);
+    z-index: 99;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+  }
+  .notes-drawer.open { opacity: 1; visibility: visible; transform: translateY(0); }
+  .notes-hdr {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--g-blue);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .notes-body { font-size: 13px; line-height: 1.5; color: var(--ink); }
+
+  /* Overview Modal */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(248, 249, 250, 0.96);
+    backdrop-filter: blur(14px);
+    z-index: 200;
+    padding: 36px 48px;
+    overflow-y: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .overview.open { opacity: 1; visibility: visible; }
+  .overview-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto 24px;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .ov-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 116px;
+  }
+  .ov-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--g-blue); }
+  .ov-card.current { border: 2px solid var(--g-blue); background: var(--g-blue-soft); }
+  .ov-num { font-size: 11px; font-weight: 800; color: var(--g-blue); }
+  .ov-title { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .ov-sub { font-size: 11.5px; color: var(--ink-muted); }
+
+  /* Reduced Motion Safety */
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide .reveal, .progress-fill { transition-duration: 0.15s !important; transform: none !important; }
+  }
+
+  /* Print-to-PDF Support */
+  @media print {
+    @page { size: landscape; margin: 0; }
+    body, html { overflow: visible; background: #fff; }
+    .controls, .notes-drawer, .overview, .progress-track { display: none !important; }
+    .viewport { position: static; display: block; background: #fff; }
+    .stage { width: 1280px; height: auto; transform: none !important; box-shadow: none; border-radius: 0; overflow: visible; }
+    .slide {
+      position: relative !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      page-break-after: always;
+      height: 720px;
+      width: 1280px;
+    }
+    .slide .reveal { opacity: 1 !important; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+  <div class="stage" id="stage">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <!-- ==================== SLIDE 1: HERO ==================== -->
+    <section class="slide is-active" data-title="Title — BABABOI Airline Flight System" data-notes="Welcome everyone! Today I'll introduce BABABOI Airline Flight System v1.1.0 — a Java Swing application that turns Graph Theory into an interactive domestic airline network spanning Peninsular Malaysia, Sabah, and Sarawak.">
+      <!-- Subtle DevFest geometric accents -->
+      <svg class="geo" style="top:-60px; right:-40px; width:420px; opacity:0.55" viewBox="0 0 400 400" fill="none">
+        <circle cx="310" cy="80" r="130" fill="#E8F0FE"/>
+        <circle cx="195" cy="120" r="24" fill="#FBBC04" opacity="0.75"/>
+        <rect x="290" y="210" width="60" height="18" rx="9" transform="rotate(-24 290 210)" fill="#EA4335" opacity="0.65"/>
+        <circle cx="240" cy="240" r="12" fill="#34A853" opacity="0.7"/>
+      </svg>
+      <div class="hero-layout">
+        <div>
+          <div class="eyebrow blue reveal d1"><span class="g-dots"><i></i><i></i><i></i><i></i></span> Project Showcase · v1.1.0</div>
+          <h1 class="hero-title reveal d2">BABABOI Airline<br><span style="color:var(--g-blue)">Flight System</span></h1>
+          <p class="reveal d3" style="font-size:19px; line-height:1.5; color:var(--ink-muted); margin-top:18px; max-width:560px;">
+            A Java-based <strong style="color:var(--ink)">Weighted Directed Graph</strong> application for managing, visualizing, and analysing Malaysia's domestic flight network.
+          </p>
+          <div class="hero-tag-row reveal d4">
+            <span class="pill info">Java · JDK 26</span>
+            <span class="pill">Apache NetBeans 31+</span>
+            <span class="pill ok">Java Swing GUI</span>
+            <span class="pill warn">DFS · BFS · Dijkstra</span>
+          </div>
+          <div class="hero-author reveal d5">
+            <div class="avatar">LW</div>
+            <div>
+              <div style="font-weight:700; color:var(--ink)">Lim Shang Wen</div>
+              <div style="font-size:12px;">MIT License · 2026 · github.com/daniallim/BABABOI-Flight-Airline-System</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-visual-card reveal d3">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <span style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:var(--ink-muted); text-transform:uppercase;">Network Graph Snapshot</span>
+            <span class="pill ok" style="padding:4px 10px; font-size:11px;">● Live CSV Data</span>
+          </div>
+          <svg viewBox="0 0 360 220" width="100%" fill="none">
+            <path d="M58 62 Q125 22 184 128" stroke="#4285F4" stroke-width="2.5" stroke-dasharray="5 5"/>
+            <path d="M58 62 Q130 142 184 128" stroke="#34A853" stroke-width="2.5"/>
+            <path d="M184 128 Q255 68 302 108" stroke="#4285F4" stroke-width="2.5"/>
+            <path d="M184 128 Q242 182 302 108" stroke="#FBBC04" stroke-width="2.5"/>
+            <path d="M58 158 Q115 170 184 128" stroke="#EA4335" stroke-width="2.5"/>
+            <path d="M302 108 L266 176" stroke="#4285F4" stroke-width="2.2"/>
+            <path d="M58 62 L58 158" stroke="#DADCE0" stroke-width="2"/>
+            <g>
+              <circle cx="58" cy="62" r="22" fill="#E8F0FE" stroke="#4285F4" stroke-width="2.5"/>
+              <text x="58" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#1967D2">PEN</text>
+              <circle cx="58" cy="158" r="22" fill="#FCE8E6" stroke="#EA4335" stroke-width="2.5"/>
+              <text x="58" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#C5221F">JHB</text>
+              <circle cx="184" cy="128" r="26" fill="#14233C"/>
+              <text x="184" y="132" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">KUL</text>
+              <circle cx="302" cy="108" r="22" fill="#E6F4EA" stroke="#34A853" stroke-width="2.5"/>
+              <text x="302" y="112" text-anchor="middle" font-size="11" font-weight="800" fill="#137333">BKI</text>
+              <circle cx="266" cy="176" r="19" fill="#FEF7E0" stroke="#FBBC04" stroke-width="2.5"/>
+              <text x="266" y="180" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A5500">MYY</text>
+            </g>
+            <rect x="108" y="34" width="66" height="20" rx="10" fill="#fff" stroke="#DADCE0"/>
+            <text x="141" y="48" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5F6368">325 km</text>
+            <rect x="218" y="72" width="68" height="20" rx="10" fill="#fff" stroke="#DADCE0"/>
+            <text x="252" y="86" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5F6368">1,629 km</text>
+          </svg>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; text-align:center;">
+            <div style="background:var(--surface); border-radius:10px; padding:10px;">
+              <div style="font-size:20px; font-weight:800; color:var(--g-blue)">24</div>
+              <div style="font-size:10.5px; color:var(--ink-muted); font-weight:600">Airports</div>
+            </div>
+            <div style="background:var(--surface); border-radius:10px; padding:10px;">
+              <div style="font-size:20px; font-weight:800; color:var(--g-green)">80</div>
+              <div style="font-size:10.5px; color:var(--ink-muted); font-weight:600">Routes</div>
+            </div>
+            <div style="background:var(--surface); border-radius:10px; padding:10px;">
+              <div style="font-size:20px; font-weight:800; color:var(--g-red)">3</div>
+              <div style="font-size:10.5px; color:var(--ink-muted); font-weight:600">Regions</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 2: WHY THIS PROJECT ==================== -->
+    <section class="slide" data-title="Overview — Bringing Graph Theory to Life" data-notes="Explain why graphs fit aviation naturally: airports are vertices, flights have direction and cost (distance and duration). The goal was to build a usable desktop tool with clean OOP and real Malaysian airport data.">
+      <div class="eyebrow red reveal d1">01 · Overview & Motivation</div>
+      <h2 class="slide-title reveal d2">Turning Graph Theory Into a Real Airline Network</h2>
+      <p class="slide-lead reveal d2">Instead of abstract textbook nodes like A, B, and C, the system models actual domestic connections across <strong>Peninsular Malaysia, Sabah, and Sarawak</strong> using an interactive Java Swing desktop app.</p>
+
+      <div class="grid-3 flex-fill" style="align-items:stretch;">
+        <div class="card accent-blue reveal d3" style="display:flex; flex-direction:column;">
+          <div class="icon-badge blue">🗺️</div>
+          <h3 style="font-size:18px; margin-bottom:8px;">Weighted Directed Graph</h3>
+          <p style="font-size:14px; color:var(--ink-muted); line-height:1.55; flex:1;">Each <strong>airport</strong> is a vertex and each <strong>flight route</strong> is a directed edge storing flight number, distance (km), and duration (hours). Direction matters because inbound and outbound schedules can differ.</p>
+          <div style="margin-top:16px;"><span class="pill info">Vertex → Airport</span></div>
+        </div>
+        <div class="card accent-green reveal d4" style="display:flex; flex-direction:column;">
+          <div class="icon-badge green">🖥️</div>
+          <h3 style="font-size:18px; margin-bottom:8px;">Interactive Swing Management</h3>
+          <p style="font-size:14px; color:var(--ink-muted); line-height:1.55; flex:1;">Full staff workflow: authenticated login, dashboard hub, dynamic CRUD for airports and routes, an interactive zoom/pan Malaysia map viewer, and automatic CSV saving on every change.</p>
+          <div style="margin-top:16px;"><span class="pill ok">Live CSV Persistence</span></div>
+        </div>
+        <div class="card accent-yellow reveal d5" style="display:flex; flex-direction:column;">
+          <div class="icon-badge yellow">🧭</div>
+          <h3 style="font-size:18px; margin-bottom:8px;">Algorithm-Ready Foundation</h3>
+          <p style="font-size:14px; color:var(--ink-muted); line-height:1.55; flex:1;">Built cleanly over parallel adjacency matrices so traversal and pathfinding modules — <strong>DFS</strong>, <strong>BFS</strong>, and <strong>Dijkstra's Algorithm</strong> — can plug straight into the shared graph data model.</p>
+          <div style="margin-top:16px;"><span class="pill warn">Core DSA Showcase</span></div>
+        </div>
+      </div>
+
+      <div class="card soft reveal d5" style="margin-top:20px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:13.5px; font-weight:600; color:var(--ink);">🎯 Key Objectives</span>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <span class="pill">OOP Design</span>
+          <span class="pill">Dynamic Matrices</span>
+          <span class="pill">Custom Graphics2D Map</span>
+          <span class="pill">Input Validation</span>
+          <span class="pill">Extensible Architecture</span>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>02 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 3: DATASET KPIs ==================== -->
+    <section class="slide" data-title="Network Dataset — By the Numbers" data-notes="Every figure on this slide is computed directly from Main/flight_data.csv. Highlight the 4 airline prefixes, regional split, and fun extremes: MYY-MZV is just 96 km while LDU-KUL stretches 1,860 km.">
+      <div class="eyebrow green reveal d1">02 · Real Domestic Dataset (`flight_data.csv`)</div>
+      <h2 class="slide-title reveal d2">The Network by the Numbers</h2>
+      <p class="slide-lead reveal d2">Seeded with Malaysian domestic airports from international hubs to rural STOLports across East Malaysia — all persisted in a clean pipe-delimited CSV file.</p>
+
+      <div class="grid-4 reveal d3">
+        <div class="card accent-blue">
+          <div class="kpi-label">Total Airports</div>
+          <div class="kpi-num" style="color:var(--g-blue)">24</div>
+          <div class="kpi-sub">10 Peninsular · 9 Sarawak · 5 Sabah/Labuan</div>
+        </div>
+        <div class="card accent-green">
+          <div class="kpi-label">Directed Routes</div>
+          <div class="kpi-num" style="color:var(--g-green)">80</div>
+          <div class="kpi-sub">Weighted by km & flight hours</div>
+        </div>
+        <div class="card accent-yellow">
+          <div class="kpi-label">Airline Prefixes</div>
+          <div class="kpi-num" style="color:#E37400">4</div>
+          <div class="kpi-sub">MH · AK · FY · OD flight codes</div>
+        </div>
+        <div class="card accent-red">
+          <div class="kpi-label">Top Hub Out-Degree</div>
+          <div class="kpi-num" style="color:var(--g-red)">11</div>
+          <div class="kpi-sub">Outgoing routes from JHB (Senai)</div>
+        </div>
+      </div>
+
+      <div class="grid-2 reveal d4" style="margin-top:20px; flex:1; min-height:0;">
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:2px;">Carrier Breakdown Across 80 Directed Flights</div>
+            <div style="font-size:12px; color:var(--ink-muted);">Counted by flight number prefix in <code style="font-family:var(--font-mono)">flight_data.csv</code></div>
+            <div class="carrier-bar">
+              <div style="width:58.75%; background:var(--g-blue);" title="MH: 47"></div>
+              <div style="width:21.25%; background:var(--g-red);" title="AK: 17"></div>
+              <div style="width:11.25%; background:var(--g-yellow);" title="FY: 9"></div>
+              <div style="width:8.75%; background:var(--g-green);" title="OD: 7"></div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:8px;">
+            <div style="background:var(--g-blue-soft); padding:10px; border-radius:10px;">
+              <div style="font-family:var(--font-mono); font-weight:700; color:#1967D2; font-size:12px;">MH</div>
+              <div style="font-size:20px; font-weight:800;">47</div>
+              <div style="font-size:10.5px; color:var(--ink-muted);">58.8%</div>
+            </div>
+            <div style="background:var(--g-red-soft); padding:10px; border-radius:10px;">
+              <div style="font-family:var(--font-mono); font-weight:700; color:#C5221F; font-size:12px;">AK</div>
+              <div style="font-size:20px; font-weight:800;">17</div>
+              <div style="font-size:10.5px; color:var(--ink-muted);">21.3%</div>
+            </div>
+            <div style="background:var(--g-yellow-soft); padding:10px; border-radius:10px;">
+              <div style="font-family:var(--font-mono); font-weight:700; color:#B06000; font-size:12px;">FY</div>
+              <div style="font-size:20px; font-weight:800;">9</div>
+              <div style="font-size:10.5px; color:var(--ink-muted);">11.3%</div>
+            </div>
+            <div style="background:var(--g-green-soft); padding:10px; border-radius:10px;">
+              <div style="font-family:var(--font-mono); font-weight:700; color:#137333; font-size:12px;">OD</div>
+              <div style="font-size:20px; font-weight:800;">7</div>
+              <div style="font-size:10.5px; color:var(--ink-muted);">8.8%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:10px;">Notable Network Extremes</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="route-row" style="padding:10px 14px; font-size:13px;">
+              <span><strong style="color:var(--g-green)">Shortest Route:</strong> MYY ↔ MZV <span class="fn">MH3222 / MH3223</span></span>
+              <strong>96 km · 0.50 hr</strong>
+            </div>
+            <div class="route-row" style="padding:10px 14px; font-size:13px;">
+              <span><strong style="color:var(--g-red)">Longest Distance:</strong> LDU → KUL <span class="fn">OD1082</span></span>
+              <strong>1,860 km · 2.92 hr</strong>
+            </div>
+            <div class="route-row" style="padding:10px 14px; font-size:13px;">
+              <span><strong style="color:var(--g-blue)">Most Incoming Routes:</strong> KUL (16) & SZB (7)</span>
+              <strong>Major Sinks</strong>
+            </div>
+            <div class="route-row" style="padding:10px 14px; font-size:13px;">
+              <span><strong style="color:#B06000">Awaiting Routes:</strong> BKM (Ba'kelalan) & LMN (Limbang)</span>
+              <strong>0 Edges Yet</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>03 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 4: INTERACTIVE MALAYSIA MAP ==================== -->
+    <section class="slide" data-title="Interactive Map — Malaysia Domestic Network" data-notes="Live demo right inside the deck! Click any airport dot or quick chip above the map to highlight all directed routes from your actual flight_data.csv dataset. Notice how our SVG uses the exact same coordinate bounds (98°E–120°E, 0.5°N–8.0°N) as AirlineFlightNetwork.java.">
+      <div class="eyebrow blue reveal d1">03 · Geographic Coverage · Interactive Demo</div>
+      <h2 class="slide-title reveal d2">Connecting Peninsular Malaysia, Sabah & Sarawak</h2>
+      <p class="slide-lead reveal d2" style="margin-bottom:14px;">Schematic projection matching <code style="font-family:var(--font-mono)">AirlineFlightNetwork.java</code> bounds (<code style="font-family:var(--font-mono)">98°–120°E, 0.5°–8°N</code>). Click any airport to inspect real directed edges.</p>
+
+      <div class="map-slide-grid reveal d3">
+        <div class="map-shell">
+          <div class="map-toolbar">
+            <button class="map-chip active" data-ap="0">All 80 Routes</button>
+            <button class="map-chip" data-ap="4">JHB (11 out)</button>
+            <button class="map-chip" data-ap="11">KCH (8 out)</button>
+            <button class="map-chip" data-ap="3">PEN (7 out)</button>
+            <button class="map-chip" data-ap="16">MYY (7 out)</button>
+            <button class="map-chip" data-ap="12">BKI (6 out)</button>
+            <button class="map-chip" data-ap="2">KUL (16 in)</button>
+          </div>
+          <div class="map-svg-wrap">
+            <svg id="malaysiaSvg" viewBox="0 0 1000 341" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div style="display:flex; gap:16px; padding:7px 14px; font-size:11px; color:var(--ink-muted); border-top:1px solid var(--border-soft); background:#fff;">
+            <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g-blue);margin-right:5px;"></i>Outgoing Edge</span>
+            <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g-green);margin-right:5px;"></i>Incoming Edge</span>
+            <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g-red);margin-right:5px;"></i>Selected / Hub Airport</span>
+            <span style="margin-left:auto; color:var(--ink-subtle);">Schematic offline preview · Approx. coords</span>
+          </div>
+        </div>
+
+        <div class="map-inspector">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div id="inspCode" style="font-size:24px; font-weight:800; color:var(--g-blue); line-height:1.1;">ALL</div>
+              <div id="inspName" style="font-size:12px; color:var(--ink-muted); margin-top:2px;">Complete Malaysia Network</div>
+            </div>
+            <span id="inspBadge" class="pill info" style="font-size:10.5px; padding:4px 8px;">80 edges</span>
+          </div>
+          <div id="inspStats" style="font-size:11.5px; color:var(--ink-muted); padding:10px 0; border-bottom:1px solid var(--border-soft);">
+            Select any airport circle on the map (or a quick filter chip) to inspect outgoing and incoming flights.
+          </div>
+          <div class="inspector-list" id="inspList"></div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>04 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 5: EVOLUTION TIMELINE ==================== -->
+    <section class="slide" data-title="Evolution — CLI Prototype to Swing GUI" data-notes="Great engineering storytelling: show how the project evolved from Manage_Vertex_and_Edge.java (a console app with fixed 100x100 arrays) into the modular Maven + Swing GUI in v1.1.0, and where Phase 3 takes it next.">
+      <div class="eyebrow yellow reveal d1">04 · Project Journey</div>
+      <h2 class="slide-title reveal d2">Evolution: From Console Prototype to Swing GUI</h2>
+      <p class="slide-lead reveal d2">Each iteration improved usability, data flexibility, and separation of concerns while keeping the graph model approachable.</p>
+
+      <div class="timeline-grid reveal d3">
+        <div class="card soft accent-navy" style="display:flex; flex-direction:column;">
+          <div class="phase-num" style="color:var(--app-navy)">Phase 1 · Prototype</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">CLI Menu System</h3>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-subtle); margin-bottom:14px;">Manage_Vertex_and_Edge.java</div>
+          <ul class="clean-list navy" style="flex:1;">
+            <li>Text-based <code style="font-family:var(--font-mono)">Scanner</code> menus for vertices & edges</li>
+            <li>Fixed <code style="font-family:var(--font-mono)">double[100][100]</code> matrices</li>
+            <li>Soft deletes using <code style="font-family:var(--font-mono)">"DELETED"</code> string marker</li>
+            <li>In-memory only — data lost on exit</li>
+            <li>No flight numbers or map view yet</li>
+          </ul>
+          <div style="margin-top:16px;"><span class="pill">Proof of Concept</span></div>
+        </div>
+
+        <div class="timeline-arrow">→</div>
+
+        <div class="card accent-blue" style="display:flex; flex-direction:column; box-shadow:var(--shadow-md);">
+          <div class="phase-num" style="color:var(--g-blue)">Phase 2 · Current Release (v1.1.0)</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">Java Swing Desktop App</h3>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-subtle); margin-bottom:14px;">Main/ · com.techwebdocs.main</div>
+          <ul class="clean-list" style="flex:1;">
+            <li>Cohesive Navy/Blue Swing GUI with Staff Login</li>
+            <li>Dynamic matrix resizing & compaction on delete</li>
+            <li>Added airport codes & flight numbers matrix</li>
+            <li>Pipe-delimited CSV save/load + legacy loader</li>
+            <li>Custom <code style="font-family:var(--font-mono)">Graphics2D</code> Malaysia map with zoom/pan</li>
+          </ul>
+          <div style="margin-top:16px;"><span class="pill ok">✓ Implemented Today</span></div>
+        </div>
+
+        <div class="timeline-arrow">→</div>
+
+        <div class="card soft accent-green" style="display:flex; flex-direction:column;">
+          <div class="phase-num" style="color:var(--g-green)">Phase 3 · Upcoming</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">Full Analytics Suite</h3>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-subtle); margin-bottom:14px;">DFS · BFS · Dijkstra · Database</div>
+          <ul class="clean-list green" style="flex:1;">
+            <li>Wire live DFS, BFS & Dijkstra windows to Menu</li>
+            <li>Highlight shortest paths directly on map canvas</li>
+            <li>Unify root & Maven package directories</li>
+            <li>Move credentials & routes to database storage</li>
+            <li>Flight scheduling & booking extensions</li>
+          </ul>
+          <div style="margin-top:16px;"><span class="pill warn">On the Roadmap</span></div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>05 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 6: ARCHITECTURE ==================== -->
+    <section class="slide" data-title="Architecture & Tech Stack" data-notes="Walk top-to-bottom: Swing frames stay focused on UI & user validation, delegating all state to FlightNetworkData, which persists immediately to CSV files. Also note the dual packages present in the repo.">
+      <div class="eyebrow blue reveal d1">05 · System Architecture</div>
+      <h2 class="slide-title reveal d2">Clean 3-Layer Desktop Architecture</h2>
+      <p class="slide-lead reveal d2">Every UI screen reads and mutates a single shared in-memory graph store, automatically flushing updates to disk.</p>
+
+      <div style="display:grid; grid-template-columns:1.55fr 0.75fr; gap:22px; flex:1; min-height:0;">
+        <div class="reveal d3" style="display:flex; flex-direction:column; justify-content:center;">
+          <div class="arch-layer">
+            <div class="arch-badge" style="background:var(--g-blue-soft); color:#1967D2;">Presentation Layer<br>Java Swing</div>
+            <div class="arch-items">
+              <div class="arch-box">Entry<span>Main.java</span></div>
+              <div class="arch-box">Auth UI<span>Login.java</span></div>
+              <div class="arch-box">Hub<span>Menu.java</span></div>
+              <div class="arch-box">Map View<span>AirlineFlightNetwork</span></div>
+              <div class="arch-box">Vertices<span>VertexManagement</span></div>
+              <div class="arch-box">Edges<span>EdgeManagement</span></div>
+            </div>
+          </div>
+          <div class="arch-connector">⇅ calls static graph API & renders state</div>
+          <div class="arch-layer">
+            <div class="arch-badge" style="background:var(--g-green-soft); color:#137333;">Core Graph Store<br>In-Memory</div>
+            <div class="arch-items">
+              <div class="arch-box">Vertex Lists<span>VertexNames · VertexCodes</span></div>
+              <div class="arch-box">Edge Weights<span>DistanceMatrix · TimeMatrix</span></div>
+              <div class="arch-box">Metadata<span>FlightNumbers[][]</span></div>
+              <div class="arch-box">Operations<span>resizeMatrices · removeAirport</span></div>
+            </div>
+          </div>
+          <div class="arch-connector">⇅ NIO BufferedReader / BufferedWriter</div>
+          <div class="arch-layer">
+            <div class="arch-badge" style="background:var(--g-yellow-soft); color:#9A5500;">Persistence Layer<br>Flat Files</div>
+            <div class="arch-items">
+              <div class="arch-box">Network Data<span>flight_data.csv (|)</span></div>
+              <div class="arch-box">Map Coordinates<span>airport_coords.csv (,)</span></div>
+              <div class="arch-box">Map Asset<span>malaysia_map.png</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card soft reveal d4" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:14px;">Technology Stack</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="route-row" style="background:#fff; padding:10px 12px;">
+                <span style="font-weight:700;">☕ Java / JDK</span><span class="pill info" style="padding:3px 9px; font-size:11px;">JDK 26</span>
+              </div>
+              <div class="route-row" style="background:#fff; padding:10px 12px;">
+                <span style="font-weight:700;">🧰 IDE</span><span class="pill" style="padding:3px 9px; font-size:11px;">NetBeans 31+</span>
+              </div>
+              <div class="route-row" style="background:#fff; padding:10px 12px;">
+                <span style="font-weight:700;">📦 Build Tool</span><span class="pill mono" style="padding:3px 9px; font-size:10.5px;">Maven 1.0</span>
+              </div>
+              <div class="route-row" style="background:#fff; padding:10px 12px;">
+                <span style="font-weight:700;">🎨 GUI Toolkit</span><span class="pill ok" style="padding:3px 9px; font-size:11px;">Swing + AWT</span>
+              </div>
+              <div class="route-row" style="background:#fff; padding:10px 12px;">
+                <span style="font-weight:700;">📁 Persistence</span><span class="pill warn" style="padding:3px 9px; font-size:11px;">java.nio CSV</span>
+              </div>
+            </div>
+          </div>
+          <div style="background:var(--g-red-soft); border-radius:10px; padding:11px 13px; font-size:11.5px; color:#A50E0E; line-height:1.45;">
+            <strong>Startup Sequence:</strong> <code style="font-family:var(--font-mono)">Main.java</code> sets System Look & Feel, calls <code style="font-family:var(--font-mono)">FlightNetworkData.load()</code>, then launches <code style="font-family:var(--font-mono)">Login</code> on the Swing EDT.
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>06 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 7: GRAPH DATA STRUCTURE ==================== -->
+    <section class="slide" data-title="Core Graph Model — Parallel Adjacency Matrices" data-notes="Point out why 1-indexed arrays match human airport IDs (1..24) with index 0 as a dummy slot. Highlight the parallel matrices approach and show real values for LGK, KUL, PEN, and JHB from flight_data.csv.">
+      <div class="eyebrow green reveal d1">06 · Data Structures & Implementation</div>
+      <h2 class="slide-title reveal d2">Inside <code style="font-family:var(--font-mono); font-size:31px; color:var(--g-blue)">FlightNetworkData.java</code></h2>
+      <p class="slide-lead reveal d2">A <strong>1-indexed Weighted Directed Graph</strong> powered by two synchronized <code style="font-family:var(--font-mono)">ArrayList</code> vertex tables and three parallel adjacency matrices.</p>
+
+      <div class="grid-2 flex-fill" style="align-items:stretch;">
+        <div class="card reveal d3" style="display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Sample Slice of <code style="font-family:var(--font-mono)">DistanceMatrix[i][j]</code> (km)</strong>
+            <span class="pill mono" style="font-size:10.5px;">0 = No Direct Edge</span>
+          </div>
+          <table class="mini-matrix">
+            <thead>
+              <tr><th>From \ To</th><th>1: LGK</th><th>2: KUL</th><th>3: PEN</th><th>4: JHB</th></tr>
+            </thead>
+            <tbody>
+              <tr><th class="row-hdr">1: LGK</th><td class="diag">—</td><td class="edge-on">460.0</td><td class="edge-on">131.0</td><td class="edge-on">680.0</td></tr>
+              <tr><th class="row-hdr">2: KUL</th><td>0.0</td><td class="diag">—</td><td>0.0</td><td>0.0</td></tr>
+              <tr><th class="row-hdr">3: PEN</th><td class="edge-on">131.0</td><td class="edge-on">325.0</td><td class="diag">—</td><td class="edge-on">560.0</td></tr>
+              <tr><th class="row-hdr">4: JHB</th><td class="edge-on">680.0</td><td class="edge-on">250.0</td><td class="edge-on">560.0</td><td class="diag">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12px;">
+            <div style="background:var(--g-blue-soft); border-radius:10px; padding:10px 12px; color:#1967D2;">
+              <strong>O(1) Edge Lookup</strong><br><span style="color:var(--ink-muted)">Instant check: <code style="font-family:var(--font-mono)">dist[u][v] &gt; 0</code></span>
+            </div>
+            <div style="background:var(--g-yellow-soft); border-radius:10px; padding:10px 12px; color:#9A5500;">
+              <strong>O(V²) Space Tradeoff</strong><br><span style="color:var(--ink-muted)">Ideal for dense regional hubs</span>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--ink-muted); line-height:1.5; background:var(--surface); padding:10px 12px; border-radius:10px;">
+            <strong>Why Directed?</strong> In v1.1.0's CSV, flights arrive into <strong>KUL</strong> from 16 airports while outbound KUL rows aren't entered yet — proving the matrix handles asymmetric routes cleanly.
+          </div>
+        </div>
+
+        <div class="reveal d4" style="display:flex; flex-direction:column; gap:12px;">
+          <pre class="code-block" style="flex:1;"><span class="cm">// 1-indexed parallel structures (slot 0 = dummy "")</span>
+<span class="kw">public static</span> <span class="ty">ArrayList&lt;String&gt;</span> VertexNames;
+<span class="kw">public static</span> <span class="ty">ArrayList&lt;String&gt;</span> VertexCodes;
+<span class="kw">public static double</span>[][] DistanceMatrix;
+<span class="kw">public static double</span>[][] TimeMatrix;
+<span class="kw">public static</span> <span class="ty">String</span>[][] FlightNumbers;
+
+<span class="cm">// Dynamic expansion on Add Airport</span>
+<span class="kw">public static void</span> resizeMatrices(<span class="kw">int</span> newSize) {
+  <span class="kw">int</span> copySize = <span class="ty">Math</span>.min(oldSize, newSize);
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; copySize; i++) {
+    <span class="ty">System</span>.arraycopy(DistanceMatrix[i], <span class="num">0</span>,
+                     newDist[i], <span class="num">0</span>, copySize);
+    <span class="cm">// mirrors TimeMatrix &amp; FlightNumbers</span>
+  }
+}
+
+<span class="cm">// Compaction shifts rows/cols on Remove</span>
+<span class="kw">public static void</span> removeAirport(<span class="kw">int</span> id) { ... }</pre>
+          <div class="card soft" style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px;">
+            <span><strong>✓ Legacy CSV Support:</strong> Auto-detects older files without <code style="font-family:var(--font-mono)">count|</code></span>
+            <span class="pill ok" style="font-size:10.5px;">Backward Compatible</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>07 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 8: LOGIN & MENU ==================== -->
+    <section class="slide" data-title="Features — Staff Login & Main Menu" data-notes="Showcase the clean Navy/Blue visual language the user built across Login.java and Menu.java. Note that DFS, BFS, and Dijkstra buttons are already wired cleanly in the menu and show placeholder dialogs ready for Phase 3 classes.">
+      <div class="eyebrow navy reveal d1">07 · UI Modules · Authentication & Navigation</div>
+      <h2 class="slide-title reveal d2">Staff Login & Central Main Menu</h2>
+      <p class="slide-lead reveal d2">A cohesive Navy (<code style="font-family:var(--font-mono)">#14233C</code>) and Action Blue (<code style="font-family:var(--font-mono)">#007AFF</code>) Swing interface opens maximized with clear visual hierarchy.</p>
+
+      <div class="grid-2 flex-fill" style="align-items:stretch;">
+        <!-- Login Mockup -->
+        <div class="reveal d3" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="app-frame">
+            <div class="app-frame-hdr">
+              <strong>BABABOI Airline Flight System</strong>
+              <span>Staff Login</span>
+            </div>
+            <div class="app-frame-body" style="padding:18px 34px;">
+              <div class="mock-card">
+                <div style="text-align:center; font-weight:800; font-size:14px; color:#1E232D;">Welcome Back</div>
+                <div style="text-align:center; font-size:10px; color:#697382; margin-bottom:12px;">Sign in to access the flight network system</div>
+                <div style="font-size:10px; font-weight:700; color:#1E232D;">Staff ID</div>
+                <div class="mock-input"><span>staff001</span></div>
+                <div style="font-size:10px; font-weight:700; color:#1E232D;">Password</div>
+                <div class="mock-input"><span>●●●●●●●●●●</span><span style="color:var(--app-blue); font-weight:700;">Show</span></div>
+                <div class="mock-btn-row">
+                  <div class="mock-btn pri">Login</div>
+                  <div class="mock-btn sec">Clear</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card soft" style="padding:14px 18px; flex:1;">
+            <strong style="font-size:13.5px; color:var(--ink);">Login.java Highlights</strong>
+            <ul class="clean-list navy" style="margin-top:8px; font-size:12.5px;">
+              <li>Smart placeholder handling via <code style="font-family:var(--font-mono)">FocusAdapter</code></li>
+              <li><strong>Show / Hide</strong> password echo toggle (<code style="font-family:var(--font-mono)">●</code> ↔ plain text)</li>
+              <li>Inline red validation messages & Clear reset button</li>
+              <li>Demo credentials: <code style="font-family:var(--font-mono)">staff001</code> / <code style="font-family:var(--font-mono)">bababoi123</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Menu Mockup -->
+        <div class="reveal d4" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="app-frame">
+            <div class="app-frame-hdr">
+              <strong>BABABOI Airline Flight System</strong>
+              <span>Main Menu</span>
+            </div>
+            <div class="app-frame-body" style="padding:12px 18px;">
+              <div class="mock-card" style="padding:12px 14px;">
+                <div class="mock-menu-item"><span class="mock-menu-ic">✈</span><div><b>View Airline Flight Network</b><small>Interactive map & direct edges</small></div><span style="margin-left:auto;" class="pill ok" >Live</span></div>
+                <div class="mock-menu-item"><span class="mock-menu-ic">●</span><div><b>Manage Vertex (Airport)</b><small>Add, remove & inspect routes</small></div><span style="margin-left:auto;" class="pill ok">Live</span></div>
+                <div class="mock-menu-item"><span class="mock-menu-ic">↔</span><div><b>Manage Edge (Flight)</b><small>Full CRUD for directed flights</small></div><span style="margin-left:auto;" class="pill ok">Live</span></div>
+                <div class="mock-menu-item planned"><span class="mock-menu-ic">⇩</span><div><b>DFS Search · BFS Search · Dijkstra</b><small>Dialog stubs ready for algorithm windows</small></div><span style="margin-left:auto;" class="pill warn">Next</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card soft" style="padding:14px 18px; flex:1;">
+            <strong style="font-size:13.5px; color:var(--ink);">Menu.java Highlights</strong>
+            <ul class="clean-list" style="margin-top:8px; font-size:12.5px;">
+              <li>Scrollable centered card layout adapts to screen size</li>
+              <li>Custom hover border highlight & hand cursor feedback</li>
+              <li>Hides parent frame on navigation; restores on <em>Back</em></li>
+              <li>Safe <strong>Exit Application</strong> confirmation dialog</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>08 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 9: VERTEX MANAGEMENT ==================== -->
+    <section class="slide" data-title="Feature — Manage Airports (Vertices)" data-notes="Highlight the safe rowToId mapping so table row numbers stay decoupled from matrix IDs, cascading edge cleanup on delete, and the View Routes From Airport popup dialog.">
+      <div class="eyebrow green reveal d1">08 · Feature Deep Dive · VertexManagement.java</div>
+      <h2 class="slide-title reveal d2">Managing Airports (Graph Vertices)</h2>
+      <p class="slide-lead reveal d2">Add new airports with dynamic matrix expansion, inspect outgoing connections in a popup table, or safely remove vertices with full route cleanup.</p>
+
+      <div style="display:grid; grid-template-columns:1.35fr 0.9fr; gap:22px; flex:1; min-height:0;">
+        <div class="card reveal d3" style="padding:18px; display:flex; flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:14px;">Airports Table Preview (24 Active Vertices)</strong>
+            <span class="pill mono" style="font-size:10.5px;">rowToId&lt;Integer&gt;</span>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; overflow:hidden; flex:1;">
+            <table class="swing-table">
+              <thead><tr><th style="width:52px;">NO</th><th>Airport Name</th><th style="width:90px;">Code</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Langkawi International Airport</td><td><span class="pill mono" style="padding:2px 8px;">LGK</span></td></tr>
+                <tr><td>2</td><td>Kuala Lumpur International Airport</td><td><span class="pill mono" style="padding:2px 8px;">KUL</span></td></tr>
+                <tr><td>3</td><td>Penang International Airport</td><td><span class="pill mono" style="padding:2px 8px;">PEN</span></td></tr>
+                <tr class="selected"><td>4</td><td>Senai International Airport (Johor Bahru)</td><td><span class="pill info mono" style="padding:2px 8px;">JHB</span></td></tr>
+                <tr><td>11</td><td>Kuching International Airport</td><td><span class="pill mono" style="padding:2px 8px;">KCH</span></td></tr>
+                <tr><td>12</td><td>Kota Kinabalu International Airport</td><td><span class="pill mono" style="padding:2px 8px;">BKI</span></td></tr>
+                <tr><td>16</td><td>Miri Airport</td><td><span class="pill mono" style="padding:2px 8px;">MYY</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px; font-size:11.5px; color:var(--ink-muted); display:flex; justify-content:space-between;">
+            <span>Selected: <strong style="color:var(--ink)">ID 4 — Senai International Airport (Johor Bahru)</strong></span>
+            <span style="color:var(--g-green); font-weight:700;">● Instant CSV Save</span>
+          </div>
+        </div>
+
+        <div class="reveal d4" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card accent-green" style="padding:18px 20px;">
+            <h3 style="font-size:15px; margin-bottom:8px;">+ Add New Airport</h3>
+            <ul class="clean-list green" style="font-size:12.5px;">
+              <li>Requires non-empty <strong>Airport Name</strong> & <strong>Code</strong></li>
+              <li>Appends to <code style="font-family:var(--font-mono)">VertexNames</code> / <code style="font-family:var(--font-mono)">VertexCodes</code></li>
+              <li>Triggers <code style="font-family:var(--font-mono)">resizeMatrices(n)</code> & selects new row</li>
+            </ul>
+          </div>
+          <div class="card accent-blue" style="padding:18px 20px;">
+            <h3 style="font-size:15px; margin-bottom:8px;">↗ View Routes From Airport</h3>
+            <ul class="clean-list" style="font-size:12.5px;">
+              <li>Scans row <code style="font-family:var(--font-mono)">DistanceMatrix[id][*] &gt; 0</code></li>
+              <li>Opens formatted <code style="font-family:var(--font-mono)">JTable</code> dialog with Destination, Code, Distance & Time</li>
+            </ul>
+          </div>
+          <div class="card accent-red" style="padding:18px 20px; flex:1;">
+            <h3 style="font-size:15px; margin-bottom:8px;">− Remove Airport (Cascading)</h3>
+            <ul class="clean-list red" style="font-size:12.5px;">
+              <li>Confirmation warning before deleting routes</li>
+              <li>Shifts all 3 matrices to prevent index gaps — no <code style="font-family:var(--font-mono)">"DELETED"</code> tombstones left behind</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>09 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 10: EDGE MANAGEMENT (INTERACTIVE) ==================== -->
+    <section class="slide" data-title="Feature — Manage Flight Routes (Edges)" data-notes="Try clicking a row or switching the mode tabs right here on Slide 10! EdgeManagement.java cleanly toggles between Add New Route and Update/Remove Selected Route so users never get confused by crowded forms.">
+      <div class="eyebrow red reveal d1">09 · Feature Deep Dive · EdgeManagement.java</div>
+      <h2 class="slide-title reveal d2">Managing Flight Routes (Dual-Mode CRUD)</h2>
+      <p class="slide-lead reveal d2">Click a route row below to preview the exact context-switching UX inside <code style="font-family:var(--font-mono)">EdgeManagement.java</code> — clean Add mode vs. Update/Remove mode.</p>
+
+      <div style="display:grid; grid-template-columns:1.35fr 0.85fr; gap:22px; flex:1; min-height:0;">
+        <div class="card reveal d3" style="padding:18px; display:flex; flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:14px;">Flight Routes (Click a row to test)</strong>
+            <span class="pill mono" style="font-size:10.5px;">AirportCell + AirportItem</span>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; overflow:hidden; flex:1;">
+            <table class="swing-table" id="edgeDemoTable">
+              <thead><tr><th>From</th><th>To</th><th>Flight No.</th><th>Distance (km)</th><th>Time (hr)</th></tr></thead>
+              <tbody>
+                <tr class="clickable" data-r="LGK|KUL|AK6302|460.0|1.17"><td>LGK</td><td>KUL</td><td><span style="font-family:var(--font-mono)">AK6302</span></td><td>460.0</td><td>1.17</td></tr>
+                <tr class="clickable" data-r="PEN|KCH|AK5432|1190.0|2.0"><td>PEN</td><td>KCH</td><td><span style="font-family:var(--font-mono)">AK5432</span></td><td>1190.0</td><td>2.0</td></tr>
+                <tr class="clickable" data-r="JHB|KUL|MH1032|250.0|0.83"><td>JHB</td><td>KUL</td><td><span style="font-family:var(--font-mono)">MH1032</span></td><td>250.0</td><td>0.83</td></tr>
+                <tr class="clickable" data-r="MYY|MZV|MH3222|96.0|0.5"><td>MYY</td><td>MZV</td><td><span style="font-family:var(--font-mono)">MH3222</span></td><td>96.0</td><td>0.5</td></tr>
+                <tr class="clickable" data-r="LDU|KUL|OD1082|1860.0|2.92"><td>LDU</td><td>KUL</td><td><span style="font-family:var(--font-mono)">OD1082</span></td><td>1860.0</td><td>2.92</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <span class="pill ok" style="font-size:11px;">✓ No Self-Loops</span>
+            <span class="pill ok" style="font-size:11px;">✓ Duplicate Detection</span>
+            <span class="pill ok" style="font-size:11px;">✓ Positive km / hr Check</span>
+            <span class="pill ok" style="font-size:11px;">✓ Mandatory Flight No.</span>
+          </div>
+        </div>
+
+        <div class="card reveal d4" style="padding:18px 20px; display:flex; flex-direction:column;">
+          <div class="mode-tabs">
+            <button class="mode-tab active" id="tabAdd">Add Mode</button>
+            <button class="mode-tab" id="tabEdit">Edit / Remove Mode</button>
+          </div>
+          <div id="panelAddMock" style="display:flex; flex-direction:column; gap:6px; flex:1;">
+            <div style="font-size:14px; font-weight:800; color:var(--ink); margin-bottom:2px;">Add New Route</div>
+            <div style="font-size:10.5px; color:var(--ink-muted);">From Airport (JComboBox&lt;AirportItem&gt;)</div>
+            <div class="mock-input" style="margin:2px 0 6px;"><span>Penang International Airport</span><span>▾</span></div>
+            <div style="font-size:10.5px; color:var(--ink-muted);">To Airport</div>
+            <div class="mock-input" style="margin:2px 0 6px;"><span>Kuching International Airport</span><span>▾</span></div>
+            <div style="font-size:10.5px; color:var(--ink-muted);">Flight Number / Distance / Time</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+              <div class="mock-input" style="margin:0;"><span>AK5432</span></div>
+              <div class="mock-input" style="margin:0;"><span>1190</span></div>
+              <div class="mock-input" style="margin:0;"><span>2.0</span></div>
+            </div>
+            <div class="mock-btn pri" style="margin-top:auto;">+ Add Route</div>
+          </div>
+          <div id="panelEditMock" style="display:none; flex-direction:column; gap:6px; flex:1;">
+            <div style="font-size:14px; font-weight:800; color:var(--ink);">Selected Route</div>
+            <div id="editRouteTitle" style="font-size:13px; font-weight:700; color:var(--app-blue); margin-bottom:4px;">PEN → KCH</div>
+            <div style="font-size:10.5px; color:var(--ink-muted);">New Flight Number</div>
+            <div class="mock-input" style="margin:2px 0 6px;"><span id="editFn">AK5432</span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div>
+                <div style="font-size:10.5px; color:var(--ink-muted);">Distance (km)</div>
+                <div class="mock-input" style="margin:2px 0 6px;"><span id="editDist">1190.0</span></div>
+              </div>
+              <div>
+                <div style="font-size:10.5px; color:var(--ink-muted);">Time (hr)</div>
+                <div class="mock-input" style="margin:2px 0 6px;"><span id="editTime">2.0</span></div>
+              </div>
+            </div>
+            <div style="margin-top:auto; display:flex; flex-direction:column; gap:7px;">
+              <div class="mock-btn sec">Update Route</div>
+              <div class="mock-btn sec" style="color:var(--g-red); border-color:#FAD2CF;">Remove Route</div>
+            </div>
+          </div>
+          <div style="font-size:11px; color:var(--ink-subtle); margin-top:10px; text-align:center;">Clicking heading clears selection → returns to Add Mode</div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>10 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 11: INTERACTIVE MAP ENGINE ==================== -->
+    <section class="slide" data-title="Feature — Custom Graphics2D Map Viewer" data-notes="Explain how AirlineFlightNetwork.java turns flat screen clicks into longitude/latitude pins using a linear bounding-box transform, supports wheel zoom and click-drag pan, and draws routes live from DistanceMatrix.">
+      <div class="eyebrow blue reveal d1">10 · Feature Deep Dive · AirlineFlightNetwork.java</div>
+      <h2 class="slide-title reveal d2">Custom <code style="font-family:var(--font-mono); font-size:31px; color:var(--g-blue)">Graphics2D</code> Map & Pinning Engine</h2>
+      <p class="slide-lead reveal d2">Zero external mapping libraries needed — pure Java 2D transforms map Malaysia's PNG silhouette directly to real-world coordinates.</p>
+
+      <div class="grid-3 reveal d3" style="margin-bottom:18px;">
+        <div class="card accent-blue" style="padding:18px 20px;">
+          <div style="font-size:20px; margin-bottom:6px;">🔍</div>
+          <strong style="font-size:15px;">Zoom & Pan Controls</strong>
+          <p style="font-size:13px; color:var(--ink-muted); margin-top:6px; line-height:1.5;">Mouse wheel scales by <strong>1.1× / 0.9×</strong> clamped between <code style="font-family:var(--font-mono)">0.1×</code> and <code style="font-family:var(--font-mono)">10.0×</code>. Mouse drag translates <code style="font-family:var(--font-mono)">offsetX / offsetY</code> smoothly.</p>
+        </div>
+        <div class="card accent-red" style="padding:18px 20px;">
+          <div style="font-size:20px; margin-bottom:6px;">📍</div>
+          <strong style="font-size:15px;">Click-to-Place Airports</strong>
+          <p style="font-size:13px; color:var(--ink-muted); margin-top:6px; line-height:1.5;">Pick any vertex code, click the map to capture its <code style="font-family:var(--font-mono)">(lon, lat)</code> pin, and persist immediately to <code style="font-family:var(--font-mono)">airport_coords.csv</code>. Supports Remove to reposition.</p>
+        </div>
+        <div class="card accent-green" style="padding:18px 20px;">
+          <div style="font-size:20px; margin-bottom:6px;">✏️</div>
+          <strong style="font-size:15px;">Live Graph Edge Rendering</strong>
+          <p style="font-size:13px; color:var(--ink-muted); margin-top:6px; line-height:1.5;">On every <code style="font-family:var(--font-mono)">repaint()</code>, iterates <code style="font-family:var(--font-mono)">DistanceMatrix[i][j] &gt; 0</code> and draws antialiased blue flight vectors and red airport markers.</p>
+        </div>
+      </div>
+
+      <div class="grid-2 reveal d4" style="flex:1; min-height:0;">
+        <div class="card soft" style="display:flex; flex-direction:column; justify-content:center;">
+          <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:var(--g-blue); text-transform:uppercase; margin-bottom:8px;">Bounding-Box Coordinate Projection</div>
+          <pre class="code-block" style="font-size:11.5px;"><span class="cm">// Malaysia geographic bounds</span>
+MIN_LON = <span class="num">98.0</span>, MAX_LON = <span class="num">120.0</span>;
+MIN_LAT =  <span class="num">0.5</span>, MAX_LAT =   <span class="num">8.0</span>;
+
+<span class="cm">// Click → Geographic (lon, lat)</span>
+imgX = (mouseX - offsetX) / scale;
+imgY = (mouseY - offsetY) / scale;
+lon  = MIN_LON + (imgX / W) * (MAX_LON - MIN_LON);
+lat  = MAX_LAT - (imgY / H) * (MAX_LAT - MIN_LAT);</pre>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:center; gap:12px;">
+          <div style="font-size:13px; font-weight:800; color:var(--ink);">Map Image Fallback Chain</div>
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">
+            <div class="route-row" style="padding:9px 12px;"><span><strong>1.</strong> Project root file</span><code style="font-family:var(--font-mono)">./malaysia_map.png</code></div>
+            <div class="route-row" style="padding:9px 12px;"><span><strong>2.</strong> Classpath resource</span><code style="font-family:var(--font-mono)">getResource("/malaysia_map.png")</code></div>
+            <div class="route-row" style="padding:9px 12px;"><span><strong>3.</strong> Graceful canvas fallback</span><span class="pill warn" style="font-size:10.5px; padding:2px 8px;">800×600 helper text</span></div>
+          </div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Note: <code style="font-family:var(--font-mono)">airport_coords.csv</code> starts blank in the repo — ready for live interactive pinning during your demo!</div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>11 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 12: ALGORITHMS ROADMAP ==================== -->
+    <section class="slide" data-title="Algorithms — DFS, BFS & Dijkstra" data-notes="Be transparent: in Menu.java today, these 3 buttons show JOptionPane placeholders while README documents the design. Show how a real example from flight_data.csv proves Dijkstra picks PEN→KCH→MYY (1,700 km) over PEN→BKI→MYY (2,039 km)!">
+      <div class="eyebrow yellow reveal d1">11 · Graph Algorithms · Next Implementation Milestone</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;" class="reveal d2">
+        <h2 class="slide-title" style="margin-bottom:4px;">Traversal & Shortest Path Algorithms</h2>
+        <span class="pill warn" style="flex-shrink:0;">Menu Stubs Wired · Logic Next</span>
+      </div>
+      <p class="slide-lead reveal d2">All three algorithms documented in the README integrate directly over <code style="font-family:var(--font-mono)">DistanceMatrix</code> and <code style="font-family:var(--font-mono)">TimeMatrix</code> without changing the data model.</p>
+
+      <div class="grid-3 reveal d3">
+        <div class="card accent-blue" style="padding:18px 20px;">
+          <div class="eyebrow blue" style="margin-bottom:8px; padding:4px 10px; font-size:10.5px;">Stack / Recursion</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">Depth-First Search (DFS)</h3>
+          <p style="font-size:13px; color:var(--ink-muted); line-height:1.5; margin-bottom:10px;">Explores as deep as possible along each flight branch before backtracking.</p>
+          <ul class="clean-list" style="font-size:12px;">
+            <li>Find all reachable airports</li>
+            <li>Enumerate candidate multi-hop paths</li>
+            <li>Time complexity: <strong>O(V²)</strong> on matrix</li>
+          </ul>
+        </div>
+        <div class="card accent-green" style="padding:18px 20px;">
+          <div class="eyebrow green" style="margin-bottom:8px; padding:4px 10px; font-size:10.5px;">FIFO Queue</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">Breadth-First Search (BFS)</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin-bottom:10px; line-height:1.5;">Explores airports level by level starting from the departure hub.</p>
+          <ul class="clean-list green" style="font-size:12px;">
+            <li>Guarantees <strong>fewest layovers (hops)</strong></li>
+            <li>Analyses direct vs. 1-stop reach</li>
+            <li>Time complexity: <strong>O(V²)</strong> on matrix</li>
+          </ul>
+        </div>
+        <div class="card accent-red" style="padding:18px 20px;">
+          <div class="eyebrow red" style="margin-bottom:8px; padding:4px 10px; font-size:10.5px;">Greedy / Priority Queue</div>
+          <h3 style="font-size:19px; margin-bottom:6px;">Dijkstra's Shortest Path</h3>
+          <p style="font-size:13px; color:var(--ink-muted); line-height:1.5; margin-bottom:10px;">Computes minimum-cost routes using non-negative km or hour weights.</p>
+          <ul class="clean-list red" style="font-size:12px;">
+            <li>Shortest distance via <code style="font-family:var(--font-mono)">DistanceMatrix</code></li>
+            <li>Fastest travel via <code style="font-family:var(--font-mono)">TimeMatrix</code></li>
+            <li>Dual-metric route comparison</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Real CSV Dijkstra Example -->
+      <div class="path-compare reveal d4">
+        <div style="flex-shrink:0;">
+          <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-subtle);">Real CSV Example</div>
+          <div style="font-size:16px; font-weight:800; color:var(--ink);">PEN → MYY (2-Hop)</div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; background:var(--g-green-soft); border:1px solid #CEEAD6; border-radius:10px; padding:9px 14px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#137333;">
+              <span class="hop-pill">PEN</span><span style="font-family:var(--font-mono); font-size:10.5px;">AK5432 · 1190km</span>→<span class="hop-pill">KCH</span><span style="font-family:var(--font-mono); font-size:10.5px;">MH3152 · 510km</span>→<span class="hop-pill">MYY</span>
+            </div>
+            <span class="pill ok" style="font-size:11px;">★ 1,700 km · 3.00 hr</span>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:9px 14px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--ink-muted);">
+              <span class="hop-pill">PEN</span><span style="font-family:var(--font-mono); font-size:10.5px;">MH2608 · 1750km</span>→<span class="hop-pill">BKI</span><span style="font-family:var(--font-mono); font-size:10.5px;">MH3133 · 289km</span>→<span class="hop-pill">MYY</span>
+            </div>
+            <span class="pill" style="font-size:11px;">2,039 km · 3.66 hr</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>12 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 13: PERSISTENCE & ROADMAP ==================== -->
+    <section class="slide" data-title="Persistence, Code Notes & Future Roadmap" data-notes="Close the technical deep dive with practical engineering honesty: show the clean pipe-delimited CSV schema, minor repo observations (dual packages, hardcoded login, small CSV typos), and clear next milestones.">
+      <div class="eyebrow navy reveal d1">12 · Storage, Review & Roadmap</div>
+      <h2 class="slide-title reveal d2">Persistence Format & Engineering Next Steps</h2>
+      <p class="slide-lead reveal d2">Simple human-readable files make testing easy today — with a clear upgrade path toward production readiness.</p>
+
+      <div class="grid-2 flex-fill" style="align-items:stretch;">
+        <div class="reveal d3" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card" style="flex:1; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="font-size:14px;"><code style="font-family:var(--font-mono)">flight_data.csv</code> (Pipe-Delimited)</strong>
+              <span class="pill mono" style="font-size:10.5px;">UTF-8</span>
+            </div>
+            <pre class="code-block" style="flex:1; font-size:11.5px;">count|<span class="num">24</span>
+airports|<span class="str">Langkawi International Airport</span>|LGK
+airports|<span class="str">Kuala Lumpur International Airport</span>|KUL
+...
+route|<span class="num">1</span>|<span class="num">2</span>|<span class="num">460.0</span>|<span class="num">1.17</span>|AK6302
+route|<span class="num">3</span>|<span class="num">11</span>|<span class="num">1190.0</span>|<span class="num">2.0</span>|AK5432
+route|<span class="num">16</span>|<span class="num">17</span>|<span class="num">96.0</span>|<span class="num">0.5</span>|MH3222</pre>
+            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:10px;">
+              <strong><code style="font-family:var(--font-mono)">airport_coords.csv</code>:</strong> <code style="font-family:var(--font-mono)">CODE,lon,lat</code> format saved dynamically when pinning airports on the map.
+            </div>
+          </div>
+          <div class="card soft" style="padding:12px 16px; font-size:12px; color:var(--ink-muted); line-height:1.45;">
+            <strong style="color:var(--ink);">Quick Polish Wins Spotted in v1.1.0:</strong><br>
+            • Fix BKI label typo (<em>"Airpor"</em>) & verify <code style="font-family:var(--font-mono)">OD1602</code> 7.5 hr entry<br>
+            • Consolidate root <code style="font-family:var(--font-mono)">com.bababoi.airline.java</code> & Maven <code style="font-family:var(--font-mono)">com.techwebdocs.main</code>
+          </div>
+        </div>
+
+        <div class="card accent-blue reveal d4" style="display:flex; flex-direction:column; gap:12px;">
+          <strong style="font-size:16px;">Future Improvements Roadmap</strong>
+          <div class="route-row" style="padding:12px 14px; background:#fff; align-items:flex-start; gap:12px;">
+            <span class="pill info" style="padding:3px 9px; font-size:10.5px;">P1</span>
+            <div style="flex:1;"><strong style="font-size:13px;">Complete DFS, BFS & Dijkstra UI</strong><div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">Connect search dialogs & highlight winning route paths directly on the Malaysia map.</div></div>
+          </div>
+          <div class="route-row" style="padding:12px 14px; background:#fff; align-items:flex-start; gap:12px;">
+            <span class="pill ok" style="padding:3px 9px; font-size:10.5px;">P2</span>
+            <div style="flex:1;"><strong style="font-size:13px;">Database & Secure Authentication</strong><div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">Replace hardcoded <code style="font-family:var(--font-mono)">staff001</code> credentials with hashed passwords and SQL/SQLite storage.</div></div>
+          </div>
+          <div class="route-row" style="padding:12px 14px; background:#fff; align-items:flex-start; gap:12px;">
+            <span class="pill warn" style="padding:3px 9px; font-size:10.5px;">P3</span>
+            <div style="flex:1;"><strong style="font-size:13px;">Symmetric Data & Coordinates</strong><div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">Populate outbound KUL/SZB routes, connect BKM & LMN, and bundle pre-pinned <code style="font-family:var(--font-mono)">airport_coords.csv</code>.</div></div>
+          </div>
+          <div class="route-row" style="padding:12px 14px; background:#fff; align-items:flex-start; gap:12px;">
+            <span class="pill danger" style="padding:3px 9px; font-size:10.5px;">P4</span>
+            <div style="flex:1;"><strong style="font-size:13px;">Scheduling, Booking & Analytics</strong><div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">Add flight timetables, fare/filter search, and hub connectivity dashboards.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-meta"><div class="slide-meta-brand"><span class="g-dots"><i></i><i></i><i></i><i></i></span> BABABOI Airline Flight System</div><div>13 / 14</div></div>
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+    <!-- ==================== SLIDE 14: THANK YOU / Q&A ==================== -->
+    <section class="slide" data-title="Thank You & Q&A" data-notes="Thank the audience and open up for questions or a live run of Main.java in NetBeans! Mention the MIT License and GitHub repository.">
+      <svg class="geo" style="bottom:-40px; left:-40px; width:360px; opacity:0.5" viewBox="0 0 360 360" fill="none">
+        <circle cx="110" cy="250" r="130" fill="#E6F4EA"/>
+        <circle cx="240" cy="290" r="26" fill="#FBBC04" opacity="0.7"/>
+        <rect x="60" y="90" width="76" height="22" rx="11" transform="rotate(-18 60 90)" fill="#4285F4" opacity="0.5"/>
+      </svg>
+      <svg class="geo" style="top:-30px; right:-30px; width:320px; opacity:0.5" viewBox="0 0 320 320" fill="none">
+        <circle cx="240" cy="90" r="110" fill="#FCE8E6"/>
+        <circle cx="110" cy="120" r="16" fill="#4285F4" opacity="0.65"/>
+      </svg>
+
+      <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; position:relative; z-index:2;">
+        <div class="eyebrow green reveal d1"><span class="g-dots"><i></i><i></i><i></i><i></i></span> Explore Routes · Analyse Connections · Connect Malaysia</div>
+        <h1 class="hero-title reveal d2" style="font-size:62px; margin-bottom:16px;">Thank You! <span style="color:var(--g-blue)">Q&amp;A</span></h1>
+        <p class="reveal d3" style="font-size:18px; color:var(--ink-muted); max-width:640px; line-height:1.55; margin-bottom:28px;">
+          Built with Java, Graph Data Structures, and Algorithms — open-sourced under the <strong>MIT License</strong>.
+        </p>
+
+        <div class="card reveal d4" style="padding:18px 28px; display:flex; align-items:center; gap:20px; box-shadow:var(--shadow-md); margin-bottom:24px;">
+          <div style="text-align:left;">
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-subtle);">Quick Start</div>
+            <div style="font-family:var(--font-mono); font-size:13px; color:var(--ink); margin-top:4px;">1. Extract ZIP → 2. Open in NetBeans (JDK 26) → 3. Run <strong style="color:var(--g-blue)">Main.java</strong></div>
+          </div>
+          <div style="width:1px; height:36px; background:var(--border);"></div>
+          <div style="text-align:left;">
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-subtle);">Demo Login</div>
+            <div style="font-family:var(--font-mono); font-size:13px; color:var(--ink); margin-top:4px;">staff001 / bababoi123</div>
+          </div>
+        </div>
+
+        <a class="reveal d5 pill info" href="https://github.com/daniallim/BABABOI-Flight-Airline-System" target="_blank" rel="noopener" style="text-decoration:none; padding:11px 22px; font-size:14px;">
+          ★ github.com/daniallim/BABABOI-Flight-Airline-System
+        </a>
+        <div class="reveal d5" style="margin-top:24px; font-size:12.5px; color:var(--ink-subtle);">
+          Copyright © 2026 Lim Shang Wen · BABABOI Airline Flight System v1.1.0
+        </div>
+      </div>
+
+      <div class="devfest-strip"><span></span><span></span><span></span><span></span></div>
+    </section>
+
+  </div><!-- /stage -->
+</div><!-- /viewport -->
+
+<!-- Speaker Notes Drawer -->
+<div class="notes-drawer" id="notesDrawer">
+  <div class="notes-hdr"><span>Speaker Notes</span><span style="color:var(--ink-subtle)">Press N to close</span></div>
+  <div class="notes-body" id="notesBody"></div>
+</div>
+
+<!-- Overview Modal -->
+<div class="overview" id="overview">
+  <div class="overview-top">
+    <div>
+      <h2 style="font-size:24px; font-weight:800;">Slide Overview</h2>
+      <div style="font-size:13px; color:var(--ink-muted);">Click any slide to fade directly to it · Press G or Esc to close</div>
+    </div>
+    <button class="pill" id="closeOverview" style="cursor:pointer; font-size:13px;">✕ Close</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<!-- Floating Minimal Controls -->
+<div class="controls" aria-label="Presentation controls">
+  <button class="ctrl-btn" id="prevBtn" title="Previous Slide (←)">‹</button>
+  <span class="ctrl-count" id="slideCount">1 / 14</span>
+  <button class="ctrl-btn" id="nextBtn" title="Next Slide (→)">›</button>
+  <div class="ctrl-sep"></div>
+  <button class="ctrl-btn" id="notesBtn" title="Speaker Notes (N)">📝</button>
+  <button class="ctrl-btn" id="gridBtn" title="Slide Overview (G)">⊞</button>
+  <button class="ctrl-btn" id="fsBtn" title="Fullscreen (F)">⛶</button>
+</div>
+
+<script>
+(() => {
+  /* =========================================================
+     1. RESPONSIVE 16:9 STAGE SCALING
+  ========================================================= */
+  const stage = document.getElementById('stage');
+  function fitStage() {
+    const pad = document.fullscreenElement ? 0 : 28;
+    const scale = Math.min(
+      (window.innerWidth - pad) / 1280,
+      (window.innerHeight - pad) / 720
+    );
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  document.addEventListener('fullscreenchange', fitStage);
+  fitStage();
+
+  /* =========================================================
+     2. SILKY SEQUENTIAL FADE-OUT → FADE-IN ENGINE
+  ========================================================= */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const progressFill = document.getElementById('progressFill');
+  const slideCount = document.getElementById('slideCount');
+  const notesBody = document.getElementById('notesBody');
+  const notesDrawer = document.getElementById('notesDrawer');
+  const notesBtn = document.getElementById('notesBtn');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+
+  let current = 0;
+  let transitionLock = false;
+  let pendingTimer = null;
+
+  function updateChrome() {
+    slideCount.textContent = `${current + 1} / ${slides.length}`;
+    progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    notesBody.textContent = slides[current].dataset.notes || 'No notes for this slide.';
+    Array.from(overviewGrid.children).forEach((card, i) => {
+      card.classList.toggle('current', i === current);
+    });
+  }
+
+  function goTo(index) {
+    const target = Math.max(0, Math.min(slides.length - 1, index));
+    if (target === current || transitionLock) return;
+    transitionLock = true;
+
+    const outgoing = slides[current];
+    const incoming = slides[target];
+
+    outgoing.classList.remove('is-active');
+    outgoing.classList.add('is-leaving');
+
+    clearTimeout(pendingTimer);
+    // Gentle 160ms soft overlap so fade-out flows seamlessly into fade-in without a harsh white flash
+    pendingTimer = setTimeout(() => {
+      current = target;
+      updateChrome();
+      incoming.classList.remove('is-leaving');
+      // Force reflow so browser registers opacity:0 before fading smoothly to 1
+      void incoming.offsetWidth;
+      incoming.classList.add('is-active');
+
+      setTimeout(() => {
+        outgoing.classList.remove('is-leaving');
+        transitionLock = false;
+      }, 480);
+    }, 170);
+  }
+
+  const next = () => goTo(current + 1);
+  const prev = () => goTo(current - 1);
+
+  document.getElementById('nextBtn').addEventListener('click', next);
+  document.getElementById('prevBtn').addEventListener('click', prev);
+
+  // Speaker Notes
+  function toggleNotes() {
+    const open = notesDrawer.classList.toggle('open');
+    notesBtn.classList.toggle('active', open);
+  }
+  notesBtn.addEventListener('click', toggleNotes);
+
+  // Overview Grid
+  slides.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'ov-card' + (i === 0 ? ' current' : '');
+    const title = s.dataset.title || `Slide ${i + 1}`;
+    card.innerHTML = `<div class="ov-num">SLIDE ${String(i + 1).padStart(2,'0')}</div><div class="ov-title">${title}</div>`;
+    card.addEventListener('click', () => {
+      overview.classList.remove('open');
+      goTo(i);
+    });
+    overviewGrid.appendChild(card);
+  });
+  function toggleOverview() { overview.classList.toggle('open'); }
+  document.getElementById('gridBtn').addEventListener('click', toggleOverview);
+  document.getElementById('closeOverview').addEventListener('click', toggleOverview);
+
+  // Fullscreen
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  document.getElementById('fsBtn').addEventListener('click', toggleFS);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { overview.classList.remove('open'); notesDrawer.classList.remove('open'); notesBtn.classList.remove('active'); return; }
+    if (overview.classList.contains('open')) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') goTo(0);
+    else if (e.key === 'End') goTo(slides.length - 1);
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key.toLowerCase() === 'f') toggleFS();
+  });
+
+  // Touch swipe support
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.changedTouches[0].screenX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].screenX - tx;
+    if (Math.abs(dx) > 55) dx < 0 ? next() : prev();
+  }, { passive: true });
+
+  updateChrome();
+
+  /* =========================================================
+     3. INTERACTIVE MALAYSIA ROUTE MAP (Slide 4 — exact flight_data.csv)
+  ========================================================= */
+  const MIN_LON = 98.0, MAX_LON = 120.0, MIN_LAT = 0.5, MAX_LAT = 8.0;
+  const W = 1000, H = 341;
+  const proj = (lon, lat) => [
+    ((lon - MIN_LON) / (MAX_LON - MIN_LON)) * W,
+    ((MAX_LAT - lat) / (MAX_LAT - MIN_LAT)) * H
+  ];
+
+  // Simplified Malaysia coastline polygons projected into same bounds
+  const polyPath = pts => pts.map(([lo,la], i) => {
+    const [x,y] = proj(lo,la);
+    return `${i===0?'M':'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ') + ' Z';
+
+  const peninsula = [[100.12,6.45],[100.32,6.68],[100.70,6.50],[101.05,6.18],[101.40,5.85],[101.85,5.95],[102.28,6.22],[102.75,5.82],[103.13,5.36],[103.42,4.70],[103.46,4.10],[103.35,3.65],[103.52,3.00],[103.85,2.45],[104.22,1.85],[104.26,1.38],[103.85,1.46],[103.52,1.26],[102.92,1.72],[102.52,2.04],[102.12,2.26],[101.80,2.52],[101.55,2.75],[101.32,3.02],[101.02,3.45],[100.72,4.02],[100.55,4.60],[100.40,5.10],[100.32,5.46],[100.36,5.85],[100.28,6.14]];
+  const langkawi = [[99.62,6.38],[99.88,6.42],[99.92,6.28],[99.70,6.24]];
+  const eastMY = [[109.64,2.08],[110.35,1.72],[110.95,1.56],[111.20,2.10],[111.82,2.92],[112.90,3.16],[113.68,3.85],[113.98,4.35],[114.32,4.60],[114.90,4.92],[115.05,4.78],[115.22,4.95],[115.55,5.32],[115.95,5.85],[116.45,6.45],[116.82,7.03],[117.15,6.68],[117.55,6.32],[117.95,6.12],[118.25,5.82],[118.75,5.40],[119.25,5.18],[118.45,4.88],[118.60,4.50],[117.95,4.20],[117.40,4.18],[116.70,4.22],[115.70,4.10],[115.52,3.55],[115.10,3.10],[114.60,2.38],[113.90,1.62],[113.00,1.45],[112.20,1.25],[111.55,1.10],[110.80,0.96],[110.15,1.15],[109.72,1.55]];
+  const labuan = [[115.18,5.37],[115.30,5.32],[115.25,5.22],[115.16,5.28]];
+
+  // All 24 airports from flight_data.csv (1-indexed)
+  const airports = {
+    1:{code:'LGK',name:'Langkawi International Airport',lon:99.73,lat:6.33},
+    2:{code:'KUL',name:'Kuala Lumpur International Airport',lon:101.71,lat:2.75},
+    3:{code:'PEN',name:'Penang International Airport',lon:100.28,lat:5.30},
+    4:{code:'JHB',name:'Senai International Airport (JB)',lon:103.67,lat:1.64},
+    5:{code:'SZB',name:'Sultan Abdul Aziz Shah Airport',lon:101.55,lat:3.13},
+    6:{code:'IPH',name:'Sultan Azlan Shah Airport',lon:101.09,lat:4.57},
+    7:{code:'AOR',name:'Sultan Abdul Halim Airport',lon:100.40,lat:6.19},
+    8:{code:'KUA',name:'Sultan Ahmad Shah Airport',lon:103.21,lat:3.78},
+    9:{code:'TGG',name:'Sultan Mahmud Airport',lon:103.10,lat:5.38},
+    10:{code:'KBR',name:'Sultan Ismail Petra Airport',lon:102.29,lat:6.17},
+    11:{code:'KCH',name:'Kuching International Airport',lon:110.35,lat:1.48},
+    12:{code:'BKI',name:'Kota Kinabalu International Airport',lon:116.05,lat:5.94},
+    13:{code:'SBW',name:'Sibu Airport',lon:111.99,lat:2.26},
+    14:{code:'MKM',name:'Mukah Airport',lon:112.08,lat:2.91},
+    15:{code:'BTU',name:'Bintulu Airport',lon:113.02,lat:3.12},
+    16:{code:'MYY',name:'Miri Airport',lon:113.99,lat:4.32},
+    17:{code:'MZV',name:'Mulu Airport',lon:114.81,lat:4.05},
+    18:{code:'BKM',name:"Ba'kelalan Airport",lon:115.62,lat:3.97},
+    19:{code:'TWU',name:'Tawau Airport',lon:118.12,lat:4.31},
+    20:{code:'LDU',name:'Lahad Datu Airport',lon:118.32,lat:5.03},
+    21:{code:'SDK',name:'Sandakan Airport',lon:118.06,lat:5.90},
+    22:{code:'LBU',name:'Labuan Airport',lon:115.25,lat:5.30},
+    23:{code:'BBN',name:'Bario Airport',lon:115.48,lat:3.74},
+    24:{code:'LMN',name:'Limbang Airport',lon:115.01,lat:4.81}
+  };
+
+  // All 80 directed routes verbatim from Main/flight_data.csv
+  const routes = [
+    [1,2,460,1.17,'AK6302'],[1,3,131,0.67,'FY1002'],[1,4,680,3.08,'OD1402'],[1,5,410,1.17,'FY1024'],
+    [3,1,131,0.67,'FY1003'],[3,2,325,1.0,'MH1138'],[3,4,560,1.17,'OD1204'],[3,5,280,1.0,'FY1432'],
+    [3,10,240,1.0,'AK6204'],[3,11,1190,2.0,'AK5432'],[3,12,1750,2.83,'MH2608'],
+    [4,1,680,3.08,'OD1403'],[4,2,250,0.83,'MH1032'],[4,3,560,1.17,'OD1205'],[4,5,287,1.0,'FY1182'],
+    [4,6,430,1.0,'AK6083'],[4,7,620,1.25,'AK6003'],[4,11,740,1.42,'AK5232'],[4,12,1453,2.33,'MH2614'],
+    [4,13,926,1.58,'AK5302'],[4,15,1052,7.5,'OD1602'],[4,19,1630,3.0,'AK5502'],
+    [6,4,430,1.0,'AK6082'],
+    [7,2,410,1.17,'MH1204'],[7,4,620,1.25,'AK6002'],[7,5,360,1.17,'FY1102'],
+    [8,2,200,1.0,'MH1268'],[8,5,198,1.0,'FY1282'],
+    [9,2,331,1.0,'MH1134'],[9,5,303,1.0,'FY1302'],
+    [10,2,390,1.17,'MH1382'],[10,3,240,1.0,'AK6205'],[10,4,530,4.25,'OD1304'],[10,5,350,1.17,'FY1204'],
+    [10,11,1033,5.42,'AK5202'],[10,12,1520,3.0,'MH2642'],
+    [11,2,970,1.83,'MH2504'],[11,4,740,1.42,'AK5233'],[11,12,802,1.5,'MH3104'],[11,13,200,0.67,'MH3182'],
+    [11,14,245,1.08,'MH3402'],[11,15,350,0.83,'AK6032'],[11,16,510,1.0,'MH3152'],[11,17,570,1.67,'MH3202'],
+    [12,2,1629,2.5,'MH2604'],[12,4,1453,2.33,'MH2615'],[12,11,802,1.5,'MH3105'],[12,16,289,0.83,'MH3133'],
+    [12,19,290,0.83,'MH3022'],[12,22,112,0.58,'MH3243'],
+    [13,2,1140,2.17,'MH2714'],[13,4,926,1.58,'AK5303'],[13,11,200,0.67,'MH3183'],[13,15,150,0.7,'MH3452'],
+    [13,16,319,1.0,'MH3192'],
+    [14,11,245,1.08,'MH3403'],[14,16,268,1.17,'MH3404'],
+    [15,2,1258,2.25,'MH2742'],[15,11,350,0.83,'AK6033'],[15,13,150,0.7,'MH3453'],[15,16,170,0.67,'MH3412'],
+    [16,2,1374,2.25,'MH2574'],[16,11,510,1.0,'MH3153'],[16,12,289,0.83,'MH3132'],[16,13,319,1.0,'MH3193'],
+    [16,15,170,0.67,'MH3413'],[16,17,96,0.5,'MH3222'],[16,22,176,0.75,'MH3212'],
+    [17,11,570,1.67,'MH3203'],[17,16,96,0.5,'MH3223'],
+    [19,2,1830,2.83,'MH2660'],[19,4,1630,3.0,'AK5504'],[19,12,290,0.83,'MH3023'],
+    [20,2,1860,2.92,'OD1082'],
+    [21,2,1847,2.83,'MH2712'],[21,12,222,0.75,'MH3082'],
+    [22,2,1529,2.5,'MH2634'],[22,12,112,0.58,'MH3242'],[22,16,176,0.75,'MH3213'],
+    [23,16,177,0.83,'MH3502']
+  ];
+
+  const svg = document.getElementById('malaysiaSvg');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs={}) => {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+
+  // Land silhouettes
+  const landG = el('g');
+  [peninsula, langkawi, eastMY, labuan].forEach(poly => {
+    landG.appendChild(el('path', {
+      d: polyPath(poly),
+      fill: '#FFFFFF',
+      stroke: '#B8C4D9',
+      'stroke-width': '1.6',
+      'stroke-linejoin': 'round'
+    }));
+  });
+  svg.appendChild(landG);
+
+  // Subtle region labels
+  const lbl = (x,y,t) => {
+    const n = el('text',{x,y,'font-size':'10','font-weight':'700',fill:'#9AA6B8','letter-spacing':'1.5'});
+    n.textContent = t; return n;
+  };
+  svg.appendChild(lbl(105, 315, 'PENINSULAR MALAYSIA'));
+  svg.appendChild(lbl(590, 315, 'SARAWAK'));
+  svg.appendChild(lbl(810, 22, 'SABAH'));
+
+  // Routes layer
+  const edgesG = el('g');
+  const edgeEls = routes.map(([u,v,dist,time,fn]) => {
+    const [x1,y1] = proj(airports[u].lon, airports[u].lat);
+    const [x2,y2] = proj(airports[v].lon, airports[v].lat);
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    // Gentle arc so overlapping Peninsula <-> Borneo routes read cleanly
+    const lift = len > 240 ? Math.min(58, len * 0.14) : 10;
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2 - lift;
+    const path = el('path', {
+      d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+      fill: 'none',
+      stroke: '#4285F4',
+      'stroke-width': '1.25',
+      opacity: '0.24',
+      class: 'route-edge'
+    });
+    edgesG.appendChild(path);
+    return { u, v, dist, time, fn, path };
+  });
+  svg.appendChild(edgesG);
+
+  // Smart label offsets to keep dense Sarawak/Peninsula codes readable
+  const offsets = {
+    1:[-22,-8], 2:[10,4], 3:[-26,4], 4:[9,8], 5:[-27,-2], 6:[-26,3],
+    7:[8,-5], 8:[9,4], 9:[9,-2], 10:[8,-5], 11:[-26,12], 12:[8,-7],
+    13:[-28,6], 14:[-12,-8], 15:[7,-5], 16:[-24,-7], 17:[7,10], 18:[9,-2],
+    19:[8,8], 20:[8,2], 21:[8,-3], 22:[-25,-3], 23:[-8,14], 24:[-24,-5]
+  };
+
+  // Airports layer
+  const nodesG = el('g');
+  const nodeEls = {};
+  Object.entries(airports).forEach(([idStr, ap]) => {
+    const id = Number(idStr);
+    const [x,y] = proj(ap.lon, ap.lat);
+    const g = el('g', { class: 'ap-node' });
+    const isMajor = [2,3,4,11,12,16].includes(id);
+    const c = el('circle', {
+      cx: x.toFixed(1), cy: y.toFixed(1),
+      r: isMajor ? 5.8 : 4.2,
+      fill: isMajor ? '#14233C' : '#EA4335',
+      stroke: '#FFFFFF',
+      'stroke-width': '1.6'
+    });
+    const [ox,oy] = offsets[id] || [8,-4];
+    const t = el('text', {
+      x: (x + ox).toFixed(1), y: (y + oy).toFixed(1),
+      'font-size': isMajor ? '9.8' : '8.4',
+      'font-weight': isMajor ? '800' : '700',
+      fill: '#202124'
+    });
+    t.textContent = ap.code;
+    g.appendChild(c); g.appendChild(t);
+    g.addEventListener('click', () => selectAirport(id));
+    nodesG.appendChild(g);
+    nodeEls[id] = { g, c, t, isMajor };
+  });
+  svg.appendChild(nodesG);
+
+  const inspCode = document.getElementById('inspCode');
+  const inspName = document.getElementById('inspName');
+  const inspBadge = document.getElementById('inspBadge');
+  const inspStats = document.getElementById('inspStats');
+  const inspList = document.getElementById('inspList');
+
+  function selectAirport(id) {
+    document.querySelectorAll('.map-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.ap) === id));
+    inspList.innerHTML = '';
+
+    if (id === 0) {
+      inspCode.textContent = 'ALL';
+      inspCode.style.color = 'var(--g-blue)';
+      inspName.textContent = 'Complete Malaysia Network';
+      inspBadge.textContent = '80 edges';
+      inspBadge.className = 'pill info';
+      inspStats.textContent = '24 airports across Peninsular Malaysia, Sabah & Sarawak. Click any node to filter its directed flights.';
+      edgeEls.forEach(e => { e.path.setAttribute('stroke','#4285F4'); e.path.setAttribute('opacity','0.24'); e.path.setAttribute('stroke-width','1.25'); });
+      Object.values(nodeEls).forEach(n => { n.c.setAttribute('fill', n.isMajor ? '#14233C' : '#EA4335'); n.c.setAttribute('r', n.isMajor ? 5.8 : 4.2); });
+      [4,11,3,16,12,2].forEach(hid => {
+        const out = routes.filter(r => r[0]===hid).length;
+        const inc = routes.filter(r => r[1]===hid).length;
+        const d = document.createElement('div');
+        d.className = 'route-row';
+        d.style.cursor = 'pointer';
+        d.innerHTML = `<span><strong>${airports[hid].code}</strong> · ${airports[hid].name.split(' ')[0]}</span><span class="fn">${out} out / ${inc} in</span>`;
+        d.addEventListener('click', () => selectAirport(hid));
+        inspList.appendChild(d);
+      });
+      return;
+    }
+
+    const ap = airports[id];
+    const outs = routes.filter(r => r[0] === id);
+    const ins = routes.filter(r => r[1] === id);
+    inspCode.textContent = ap.code;
+    inspCode.style.color = 'var(--g-red)';
+    inspName.textContent = ap.name;
+    inspBadge.textContent = `${outs.length} out · ${ins.length} in`;
+    inspBadge.className = 'pill danger';
+    inspStats.textContent = (outs.length + ins.length === 0)
+      ? 'This airport currently has 0 routes in flight_data.csv — ready to expand via EdgeManagement.'
+      : `Highlighting ${outs.length} outgoing (blue) and ${ins.length} incoming (green) flights.`;
+
+    edgeEls.forEach(e => {
+      if (e.u === id) { e.path.setAttribute('stroke','#4285F4'); e.path.setAttribute('opacity','0.92'); e.path.setAttribute('stroke-width','2.2'); }
+      else if (e.v === id) { e.path.setAttribute('stroke','#34A853'); e.path.setAttribute('opacity','0.78'); e.path.setAttribute('stroke-width','1.9'); }
+      else { e.path.setAttribute('stroke','#CBD5E1'); e.path.setAttribute('opacity','0.08'); e.path.setAttribute('stroke-width','1'); }
+    });
+
+    Object.entries(nodeEls).forEach(([nid, n]) => {
+      const k = Number(nid);
+      if (k === id) { n.c.setAttribute('fill','#EA4335'); n.c.setAttribute('r','7.8'); }
+      else if (outs.some(o=>o[1]===k)) { n.c.setAttribute('fill','#4285F4'); n.c.setAttribute('r','5.6'); }
+      else if (ins.some(i=>i[0]===k)) { n.c.setAttribute('fill','#34A853'); n.c.setAttribute('r','5.2'); }
+      else { n.c.setAttribute('fill','#C5CEDB'); n.c.setAttribute('r','3.6'); }
+    });
+
+    outs.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'route-row';
+      d.innerHTML = `<span><strong style="color:#1967D2">→ ${airports[r[1]].code}</strong> <span class="fn">${r[4]}</span></span><span>${r[2]} km · ${r[3]}h</span>`;
+      inspList.appendChild(d);
+    });
+    ins.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'route-row';
+      d.innerHTML = `<span><strong style="color:#137333">← ${airports[r[0]].code}</strong> <span class="fn">${r[4]}</span></span><span>${r[2]} km · ${r[3]}h</span>`;
+      inspList.appendChild(d);
+    });
+  }
+
+  document.querySelectorAll('.map-chip').forEach(btn => {
+    btn.addEventListener('click', () => selectAirport(Number(btn.dataset.ap)));
+  });
+  selectAirport(0);
+
+  /* =========================================================
+     4. INTERACTIVE EDGE MANAGEMENT DEMO (Slide 10)
+  ========================================================= */
+  const tabAdd = document.getElementById('tabAdd');
+  const tabEdit = document.getElementById('tabEdit');
+  const panelAddMock = document.getElementById('panelAddMock');
+  const panelEditMock = document.getElementById('panelEditMock');
+  const rows = Array.from(document.querySelectorAll('#edgeDemoTable tbody tr'));
+
+  function setEdgeMode(edit) {
+    tabAdd.classList.toggle('active', !edit);
+    tabEdit.classList.toggle('active', edit);
+    panelAddMock.style.display = edit ? 'none' : 'flex';
+    panelEditMock.style.display = edit ? 'flex' : 'none';
+    if (!edit) rows.forEach(r => r.classList.remove('selected'));
+  }
+
+  tabAdd.addEventListener('click', () => setEdgeMode(false));
+  tabEdit.addEventListener('click', () => {
+    if (!rows.some(r => r.classList.contains('selected'))) rows[1].click();
+    else setEdgeMode(true);
+  });
+
+  rows.forEach(tr => {
+    tr.addEventListener('click', () => {
+      rows.forEach(r => r.classList.remove('selected'));
+      tr.classList.add('selected');
+      const [from, to, fn, dist, time] = tr.dataset.r.split('|');
+      document.getElementById('editRouteTitle').textContent = `${from}  →  ${to}`;
+      document.getElementById('editFn').textContent = fn;
+      document.getElementById('editDist').textContent = dist;
+      document.getElementById('editTime').textContent = time;
+      setEdgeMode(true);
+    });
+  });
+})();
+</script>
+</body>
+</html>
+```
+
+---
